@@ -2,6 +2,7 @@ import { useState } from "react";
 import {
   connectMetaMask,
   connectTrustWallet,
+  connectWalletConnect,
   WalletState,
 } from "@/lib/wallet";
 
@@ -37,7 +38,7 @@ const WALLETS = [
     description: "Any ETH wallet via QR",
     color: "#3B99FC",
     logo: walletconnectLogo,
-    connect: connectMetaMask,
+    connect: connectWalletConnect,
   },
 ];
 
