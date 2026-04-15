@@ -10,10 +10,10 @@ import walletconnectLogo from "@assets/images_(1)_1776283101979.png";
 import tronlinkLogo from "@assets/46257271_1776283101980.png";
 
 const STATS = [
-  { label: "Holders", value: "42,069+" },
+  { label: "Holders", value: "3,847+" },
   { label: "Market Cap", value: "$1.2M" },
   { label: "Total Supply", value: "420B" },
-  { label: "Status", value: "DEX Live" },
+  { label: "Status", value: "Presale" },
 ];
 
 const TOKENOMICS = [
