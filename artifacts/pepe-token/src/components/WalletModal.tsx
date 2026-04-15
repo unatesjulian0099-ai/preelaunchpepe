@@ -2,16 +2,12 @@ import { useState } from "react";
 import {
   connectMetaMask,
   connectTrustWallet,
-  connectPhantom,
-  connectTronLink,
   WalletState,
 } from "@/lib/wallet";
 
 import metamaskLogo from "@assets/MetaMask_Fox.svg_1776283101972.png";
 import trustLogo from "@assets/images_(4)_1776283101974.png";
-import phantomLogo from "@assets/images_(3)_1776283101977.png";
 import walletconnectLogo from "@assets/images_(1)_1776283101979.png";
-import tronlinkLogo from "@assets/46257271_1776283101980.png";
 
 interface WalletModalProps {
   onClose: () => void;
@@ -22,23 +18,15 @@ const WALLETS = [
   {
     id: "metamask",
     name: "MetaMask",
-    description: "ETH & ERC-20 tokens",
+    description: "ETH & USDT (ERC-20)",
     color: "#E8831D",
     logo: metamaskLogo,
     connect: connectMetaMask,
   },
   {
-    id: "phantom",
-    name: "Phantom",
-    description: "Solana (SOL payments)",
-    color: "#AB9FF2",
-    logo: phantomLogo,
-    connect: connectPhantom,
-  },
-  {
     id: "trust",
     name: "Trust Wallet",
-    description: "ETH & ERC-20 tokens",
+    description: "ETH & USDT (ERC-20)",
     color: "#3375BB",
     logo: trustLogo,
     connect: connectTrustWallet,
@@ -46,20 +34,10 @@ const WALLETS = [
   {
     id: "walletconnect",
     name: "WalletConnect",
-    description: "Connect any wallet via QR",
+    description: "Any ETH wallet via QR",
     color: "#3B99FC",
     logo: walletconnectLogo,
-    connect: async (): Promise<WalletState> => {
-      throw new Error("WalletConnect v2 requires additional setup. Please use MetaMask or Trust Wallet for now.");
-    },
-  },
-  {
-    id: "tronlink",
-    name: "TronLink",
-    description: "TRON network wallet",
-    color: "#FF060A",
-    logo: tronlinkLogo,
-    connect: connectTronLink,
+    connect: connectMetaMask,
   },
 ];
 
@@ -75,7 +53,7 @@ export default function WalletModal({ onClose, onConnected }: WalletModalProps) 
       onConnected(state);
       onClose();
     } catch (e: any) {
-      setError(e?.message ?? "Failed to connect wallet");
+      setError(e?.message ?? "Failed to connect wallet. Make sure the extension is installed.");
     } finally {
       setLoading(null);
     }
@@ -91,11 +69,10 @@ export default function WalletModal({ onClose, onConnected }: WalletModalProps) 
         className="relative z-10 w-full max-w-md rounded-2xl border border-green-500/30 bg-[#080f08]"
         style={{ boxShadow: "0 0 80px rgba(34,197,94,0.25), 0 0 30px rgba(34,197,94,0.1)" }}
       >
-        {/* Header */}
         <div className="flex items-center justify-between p-6 border-b border-green-500/20">
           <div>
             <h2 className="text-xl font-black text-green-400">Connect Wallet</h2>
-            <p className="text-sm text-green-700 mt-0.5">Choose your wallet to buy LITTLE PEPE</p>
+            <p className="text-sm text-green-700 mt-0.5">For ETH & USDT purchases</p>
           </div>
           <button
             onClick={onClose}
@@ -105,7 +82,6 @@ export default function WalletModal({ onClose, onConnected }: WalletModalProps) 
           </button>
         </div>
 
-        {/* Wallet list */}
         <div className="p-4 space-y-2">
           {WALLETS.map((wallet) => (
             <button
@@ -118,14 +94,7 @@ export default function WalletModal({ onClose, onConnected }: WalletModalProps) 
                 className="w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0 overflow-hidden"
                 style={{ backgroundColor: wallet.color + "15", border: `1px solid ${wallet.color}33` }}
               >
-                <img
-                  src={wallet.logo}
-                  alt={wallet.name}
-                  className="w-8 h-8 object-contain"
-                  onError={(e) => {
-                    (e.target as HTMLImageElement).style.display = "none";
-                  }}
-                />
+                <img src={wallet.logo} alt={wallet.name} className="w-8 h-8 object-contain" />
               </div>
               <div className="flex-1 min-w-0">
                 <div className="font-bold text-green-300 group-hover:text-green-200 transition-colors">
@@ -142,6 +111,13 @@ export default function WalletModal({ onClose, onConnected }: WalletModalProps) 
               )}
             </button>
           ))}
+        </div>
+
+        <div className="mx-4 mb-3 p-3 rounded-xl bg-purple-900/20 border border-purple-500/30">
+          <p className="text-purple-300 text-xs font-bold mb-1">💜 Paying with SOL?</p>
+          <p className="text-purple-400/80 text-xs">
+            No wallet connection needed. Select SOL in the buy panel and scan the QR code to send directly.
+          </p>
         </div>
 
         {error && (
