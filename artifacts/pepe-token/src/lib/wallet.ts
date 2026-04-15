@@ -69,69 +69,42 @@ export function getPhantomProvider(): any {
 
 // ─── Connect ─────────────────────────────────────────────────────────────────
 
+/** Request accounts directly on the raw provider — no ethers wrapper overhead */
+async function requestAccounts(raw: any): Promise<string[]> {
+  const accounts: string[] = await raw.request({ method: "eth_requestAccounts" });
+  return accounts ?? [];
+}
+
 export async function connectMetaMask(): Promise<WalletState> {
   const raw = getEvmProvider("metamask");
   if (!raw) {
-    // Open MetaMask install page in a new tab and throw a user-friendly error
     window.open("https://metamask.io/download/", "_blank");
-    throw new Error(
-      "MetaMask not found. We've opened the install page — install the extension, refresh this page, and try again."
-    );
+    throw new Error("MetaMask not found. Install the extension, refresh, and try again.");
   }
-  const provider = new ethers.BrowserProvider(raw);
-  const accounts: string[] = await provider.send("eth_requestAccounts", []);
-  if (!accounts.length) throw new Error("No accounts returned. Please unlock MetaMask and try again.");
-  const network = await provider.getNetwork();
-  return {
-    connected: true,
-    address: accounts[0],
-    type: "metamask",
-    chainId: Number(network.chainId),
-  };
+  const accounts = await requestAccounts(raw);
+  if (!accounts.length) throw new Error("No accounts returned. Unlock MetaMask and try again.");
+  return { connected: true, address: accounts[0], type: "metamask", chainId: null };
 }
 
 export async function connectTrustWallet(): Promise<WalletState> {
   const raw = getEvmProvider("trust");
   if (!raw) {
     window.open("https://trustwallet.com/browser-extension", "_blank");
-    throw new Error(
-      "Trust Wallet not found. We've opened the install page — install the extension, refresh this page, and try again."
-    );
+    throw new Error("Trust Wallet not found. Install the extension, refresh, and try again.");
   }
-  const provider = new ethers.BrowserProvider(raw);
-  const accounts: string[] = await provider.send("eth_requestAccounts", []);
-  if (!accounts.length) throw new Error("No accounts returned. Please unlock Trust Wallet and try again.");
-  const network = await provider.getNetwork();
-  return {
-    connected: true,
-    address: accounts[0],
-    type: "trust",
-    chainId: Number(network.chainId),
-  };
+  const accounts = await requestAccounts(raw);
+  if (!accounts.length) throw new Error("No accounts returned. Unlock Trust Wallet and try again.");
+  return { connected: true, address: accounts[0], type: "trust", chainId: null };
 }
 
-/**
- * WalletConnect: tries to use the active browser EVM provider.
- * Real WalletConnect v2 requires a project-id SDK; this gives a working
- * fallback for desktop users who have any EVM extension installed.
- */
 export async function connectWalletConnect(): Promise<WalletState> {
   const raw = getEvmProvider("any");
   if (!raw) {
-    throw new Error(
-      "No EVM wallet detected. Please install MetaMask or Trust Wallet, or use their mobile app and scan with WalletConnect."
-    );
+    throw new Error("No EVM wallet detected. Install MetaMask or Trust Wallet first.");
   }
-  const provider = new ethers.BrowserProvider(raw);
-  const accounts: string[] = await provider.send("eth_requestAccounts", []);
-  if (!accounts.length) throw new Error("No accounts returned. Please unlock your wallet and try again.");
-  const network = await provider.getNetwork();
-  return {
-    connected: true,
-    address: accounts[0],
-    type: "walletconnect",
-    chainId: Number(network.chainId),
-  };
+  const accounts = await requestAccounts(raw);
+  if (!accounts.length) throw new Error("No accounts returned. Unlock your wallet and try again.");
+  return { connected: true, address: accounts[0], type: "walletconnect", chainId: null };
 }
 
 export async function connectPhantom(): Promise<WalletState> {
@@ -168,27 +141,38 @@ export async function connectTronLink(): Promise<WalletState> {
 
 export async function sendETH(amountEth: string): Promise<string> {
   const raw = getEvmProvider("any");
-  if (!raw) throw new Error("No EVM wallet connected. Please connect MetaMask or Trust Wallet first.");
-  const provider = new ethers.BrowserProvider(raw);
-  const signer = await provider.getSigner();
-  const tx = await signer.sendTransaction({
-    to: TREASURY.ETH,
-    value: ethers.parseEther(amountEth),
+  if (!raw) throw new Error("No EVM wallet connected. Please connect a wallet first.");
+
+  // Use raw provider.request for ETH transfer — fastest path, no wrapper overhead
+  const accounts: string[] = await raw.request({ method: "eth_accounts" });
+  if (!accounts.length) throw new Error("Wallet locked. Please unlock it and try again.");
+
+  const valueHex = "0x" + ethers.parseEther(amountEth).toString(16);
+  const txHash: string = await raw.request({
+    method: "eth_sendTransaction",
+    params: [{ from: accounts[0], to: TREASURY.ETH, value: valueHex }],
   });
-  return tx.hash;
+  return txHash;
 }
 
 export async function sendUSDT(amountUsdt: string): Promise<string> {
   const raw = getEvmProvider("any");
-  if (!raw) throw new Error("No EVM wallet connected. Please connect MetaMask or Trust Wallet first.");
-  const provider = new ethers.BrowserProvider(raw);
-  const signer = await provider.getSigner();
-  const contract = new ethers.Contract(USDT_CONTRACT_ADDRESS, USDT_ABI, signer);
-  const tx = await contract.transfer(
-    TREASURY.USDT_ERC20,
-    ethers.parseUnits(amountUsdt, 6)
-  );
-  return tx.hash;
+  if (!raw) throw new Error("No EVM wallet connected. Please connect a wallet first.");
+
+  // Build ERC-20 transfer calldata manually — no ethers wrapper
+  const accounts: string[] = await raw.request({ method: "eth_accounts" });
+  if (!accounts.length) throw new Error("Wallet locked. Please unlock it and try again.");
+
+  // transfer(address,uint256) selector = 0xa9059cbb
+  const toAddress = TREASURY.USDT_ERC20.replace("0x", "").toLowerCase().padStart(64, "0");
+  const amount = ethers.parseUnits(amountUsdt, 6).toString(16).padStart(64, "0");
+  const data = "0xa9059cbb" + toAddress + amount;
+
+  const txHash: string = await raw.request({
+    method: "eth_sendTransaction",
+    params: [{ from: accounts[0], to: USDT_CONTRACT_ADDRESS, data }],
+  });
+  return txHash;
 }
 
 export function shortenAddress(addr: string): string {
