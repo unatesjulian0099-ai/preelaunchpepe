@@ -1,38 +1,52 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import WalletModal from "@/components/WalletModal";
 import BuyPanel from "@/components/BuyPanel";
 import { WalletState, shortenAddress } from "@/lib/wallet";
+
+import metamaskLogo from "@assets/MetaMask_Fox.svg_1776283101972.png";
+import trustLogo from "@assets/images_(4)_1776283101974.png";
+import phantomLogo from "@assets/images_(3)_1776283101977.png";
+import walletconnectLogo from "@assets/images_(1)_1776283101979.png";
+import tronlinkLogo from "@assets/46257271_1776283101980.png";
 
 const STATS = [
   { label: "Holders", value: "42,069+" },
   { label: "Market Cap", value: "$1.2M" },
   { label: "Total Supply", value: "420B" },
-  { label: "Listed", value: "DEX Live" },
+  { label: "Status", value: "DEX Live" },
 ];
 
 const TOKENOMICS = [
-  { label: "Preventa Pública", pct: 40, color: "#22c55e" },
-  { label: "Liquidez DEX", pct: 30, color: "#86efac" },
-  { label: "Equipo & Dev", pct: 15, color: "#4ade80" },
+  { label: "Public Presale", pct: 40, color: "#22c55e" },
+  { label: "DEX Liquidity", pct: 30, color: "#86efac" },
+  { label: "Team & Dev", pct: 15, color: "#4ade80" },
   { label: "Marketing", pct: 10, color: "#16a34a" },
-  { label: "Reserva", pct: 5, color: "#166534" },
+  { label: "Reserve", pct: 5, color: "#166534" },
 ];
 
 const ROADMAP = [
-  { q: "Q2 2025", title: "Lanzamiento", items: ["Preventa pública", "Smart contract auditado", "Web oficial"], done: true },
-  { q: "Q3 2025", title: "Crecimiento", items: ["Listado en DEX", "10,000 holders", "Partnerships"], done: true },
-  { q: "Q4 2025", title: "Expansión", items: ["CEX listing", "App móvil", "DAO governance"], done: false },
-  { q: "Q1 2026", title: "Ecosistema", items: ["PEPE NFT collection", "Staking rewards", "Layer 2 bridge"], done: false },
+  { q: "Q2 2025", title: "Launch", items: ["Public presale", "Audited smart contract", "Official website"], done: true },
+  { q: "Q3 2025", title: "Growth", items: ["DEX listing", "10,000 holders", "Partnerships"], done: true },
+  { q: "Q4 2025", title: "Expansion", items: ["CEX listing", "Mobile app", "DAO governance"], done: false },
+  { q: "Q1 2026", title: "Ecosystem", items: ["PEPE NFT collection", "Staking rewards", "Layer 2 bridge"], done: false },
 ];
 
 const TICKER_ITEMS = [
   "🐸 PEPE TO THE MOON",
-  "💎 HOLD STRONG PEPES",
+  "💎 DIAMOND HANDS",
   "🚀 420B SUPPLY",
   "🔥 BURN MECHANISM",
   "🌙 NEXT 100X GEM",
-  "🐸 PEPE ARMY",
-  "💚 GREEN ALWAYS",
+  "🐸 PEPE ARMY STRONG",
+  "💚 ALWAYS GREEN",
+];
+
+const WALLET_LOGOS = [
+  { name: "MetaMask", logo: metamaskLogo },
+  { name: "Phantom", logo: phantomLogo },
+  { name: "Trust Wallet", logo: trustLogo },
+  { name: "WalletConnect", logo: walletconnectLogo },
+  { name: "TronLink", logo: tronlinkLogo },
 ];
 
 export default function Home() {
@@ -41,17 +55,12 @@ export default function Home() {
 
   const tickerText = [...TICKER_ITEMS, ...TICKER_ITEMS].join("   ✦   ");
 
-  const handleDisconnect = () => {
-    setWallet(null);
-  };
-
   return (
-    <div className="min-h-screen relative overflow-hidden">
-      {/* Stars background */}
+    <div className="min-h-screen relative overflow-x-hidden">
       <Stars />
 
-      {/* Ticker bar */}
-      <div className="fixed top-0 left-0 right-0 z-50 bg-green-950/90 border-b border-green-700/40 py-2 backdrop-blur-sm">
+      {/* Ticker */}
+      <div className="fixed top-0 left-0 right-0 z-50 bg-green-950/95 border-b border-green-700/40 py-2 backdrop-blur-sm">
         <div className="ticker-wrap">
           <div className="ticker-content text-green-400 font-bold text-sm tracking-wider">
             {tickerText}&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;{tickerText}
@@ -60,42 +69,43 @@ export default function Home() {
       </div>
 
       {/* Navbar */}
-      <nav className="fixed top-9 left-0 right-0 z-40 backdrop-blur-md bg-[#050f05]/80 border-b border-green-800/30">
+      <nav className="fixed top-9 left-0 right-0 z-40 backdrop-blur-md bg-[#050f05]/85 border-b border-green-800/30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <PepeLogo size={40} />
-            <div>
-              <span className="text-xl font-black text-green-400 tracking-wider">LITTLE</span>
-              <span className="text-xl font-black text-yellow-400 tracking-wider">PEPE</span>
+            <PepeLogo size={38} />
+            <div className="leading-none">
+              <span className="text-lg font-black text-green-400 tracking-wider">LITTLE</span>
+              <span className="text-lg font-black text-yellow-400 tracking-wider">PEPE</span>
             </div>
           </div>
 
-          <div className="hidden md:flex items-center gap-6 text-sm font-bold text-green-600">
-            <a href="#about" className="hover:text-green-400 transition-colors">Sobre PEPE</a>
+          <div className="hidden md:flex items-center gap-6 text-sm font-bold text-green-700">
+            <a href="#about" className="hover:text-green-400 transition-colors">About</a>
             <a href="#tokenomics" className="hover:text-green-400 transition-colors">Tokenomics</a>
             <a href="#roadmap" className="hover:text-green-400 transition-colors">Roadmap</a>
-            <a href="#buy" className="hover:text-green-400 transition-colors">Comprar</a>
+            <a href="#buy" className="hover:text-green-400 transition-colors">Buy</a>
           </div>
 
           {wallet?.connected ? (
             <div className="flex items-center gap-2">
-              <div className="px-3 py-1.5 rounded-xl bg-green-900/40 border border-green-600/40 text-green-400 text-xs font-bold font-mono">
-                {shortenAddress(wallet.address ?? "")}
+              <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-green-900/40 border border-green-600/40">
+                <div className="w-2 h-2 rounded-full bg-green-400" />
+                <span className="text-green-400 text-xs font-bold font-mono">{shortenAddress(wallet.address ?? "")}</span>
               </div>
               <button
-                onClick={handleDisconnect}
-                className="px-3 py-1.5 rounded-xl border border-green-800 text-green-700 text-xs hover:text-green-400 hover:border-green-600 transition-all"
+                onClick={() => setWallet(null)}
+                className="px-3 py-1.5 rounded-xl border border-green-800 text-green-700 text-xs hover:text-red-400 hover:border-red-700 transition-all font-bold"
               >
-                Desconectar
+                Disconnect
               </button>
             </div>
           ) : (
             <button
               onClick={() => setWalletModalOpen(true)}
-              className="px-4 py-2 rounded-xl font-black text-sm text-black transition-all hover:brightness-110 pulse-glow"
+              className="px-5 py-2 rounded-xl font-black text-sm text-black transition-all hover:brightness-110 pulse-glow"
               style={{ background: "linear-gradient(135deg, #22c55e, #86efac)" }}
             >
-              Conectar Wallet
+              Connect Wallet
             </button>
           )}
         </div>
@@ -104,46 +114,42 @@ export default function Home() {
       {/* Hero */}
       <section className="pt-36 pb-16 px-4 relative">
         <div className="max-w-7xl mx-auto grid lg:grid-cols-2 gap-12 items-center">
-          {/* Left side */}
           <div className="text-center lg:text-left">
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-green-900/40 border border-green-600/40 text-green-400 text-xs font-bold mb-6">
               <span className="w-2 h-2 bg-green-400 rounded-full animate-pulse" />
-              PREVENTA ACTIVA — FASE 2
+              PRESALE ACTIVE — PHASE 2
             </div>
 
             <h1 className="text-5xl sm:text-6xl lg:text-7xl font-black leading-none mb-4">
-              <span className="text-white">EL </span>
+              <span className="text-white">THE </span>
               <span className="shimmer-text">MEME</span>
               <br />
-              <span className="text-green-400 green-glow">QUE MUEVE</span>
+              <span className="text-green-400 green-glow">THAT MOVES</span>
               <br />
-              <span className="text-white">EL MUNDO</span>
+              <span className="text-white">THE WORLD</span>
             </h1>
 
-            <p className="text-green-500 text-lg max-w-lg mb-8 leading-relaxed">
-              Little Pepe es el token meme definitivo de la generación cripto.
-              Únete a más de 42,000 holders y sé parte de la revolución verde.
+            <p className="text-green-600 text-lg max-w-lg mb-8 leading-relaxed">
+              Little Pepe is the ultimate meme token of the crypto generation.
+              Join 42,000+ holders and be part of the green revolution.
             </p>
 
             <div className="flex flex-wrap gap-3 justify-center lg:justify-start mb-8">
               <button
-                onClick={() => {
-                  document.getElementById("buy")?.scrollIntoView({ behavior: "smooth" });
-                }}
+                onClick={() => document.getElementById("buy")?.scrollIntoView({ behavior: "smooth" })}
                 className="px-8 py-3.5 rounded-xl font-black text-black text-lg transition-all hover:brightness-110"
                 style={{ background: "linear-gradient(135deg, #22c55e, #86efac)" }}
               >
-                Comprar Ahora 🚀
+                Buy Now 🚀
               </button>
               <a
                 href="#tokenomics"
                 className="px-8 py-3.5 rounded-xl font-black text-green-400 text-lg border-2 border-green-600/50 hover:border-green-400 hover:bg-green-400/5 transition-all"
               >
-                Leer Whitepaper
+                Read Whitepaper
               </a>
             </div>
 
-            {/* Stats bar */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               {STATS.map((s) => (
                 <div key={s.label} className="p-3 rounded-xl bg-green-950/40 border border-green-800/30 text-center card-glow">
@@ -154,54 +160,67 @@ export default function Home() {
             </div>
           </div>
 
-          {/* Right - pepe art */}
+          {/* Pepe art */}
           <div className="flex justify-center">
             <div className="relative">
               <div
                 className="w-72 h-72 sm:w-96 sm:h-96 rounded-full flex items-center justify-center float-animation"
                 style={{
                   background: "radial-gradient(circle, hsl(120 80% 10%) 0%, hsl(138 60% 5%) 70%)",
-                  border: "2px solid hsl(120 80% 30% / 0.5)",
+                  border: "2px solid hsl(120 80% 25% / 0.5)",
                   boxShadow: "0 0 80px hsl(120 80% 20% / 0.5), 0 0 160px hsl(120 80% 15% / 0.2)",
                 }}
               >
                 <PepeCharacter />
               </div>
-              {/* Orbit rings */}
               <div className="absolute inset-0 rounded-full border border-green-500/10 scale-110 animate-spin" style={{ animationDuration: "20s" }} />
               <div className="absolute inset-0 rounded-full border border-yellow-500/10 scale-125 animate-spin" style={{ animationDuration: "35s", animationDirection: "reverse" }} />
-              {/* Floating badges */}
               <FloatingBadge className="-top-4 -right-4" delay="0s">🚀 100x</FloatingBadge>
               <FloatingBadge className="-bottom-4 -left-4" delay="1.5s">💎 HOLD</FloatingBadge>
-              <FloatingBadge className="top-1/2 -right-12" delay="0.8s">🔥 HOT</FloatingBadge>
+              <FloatingBadge className="top-1/2 -right-14" delay="0.8s">🔥 HOT</FloatingBadge>
             </div>
           </div>
         </div>
       </section>
+
+      {/* Supported wallets strip */}
+      <div className="py-6 border-y border-green-900/30 bg-green-950/20">
+        <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center gap-4">
+          <span className="text-green-700 text-sm font-bold whitespace-nowrap">Supported Wallets:</span>
+          <div className="flex items-center gap-4 flex-wrap justify-center">
+            {WALLET_LOGOS.map((w) => (
+              <div key={w.name} className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-green-950/50 border border-green-800/30">
+                <img src={w.logo} alt={w.name} className="w-6 h-6 object-contain" />
+                <span className="text-green-500 text-xs font-bold">{w.name}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
 
       {/* Buy Panel */}
       <section id="buy" className="py-16 px-4">
         <div className="max-w-7xl mx-auto">
           <div className="text-center mb-10">
             <h2 className="text-4xl font-black text-white mb-3">
-              Compra <span className="shimmer-text">LITTLE PEPE</span>
+              Buy <span className="shimmer-text">LITTLE PEPE</span>
             </h2>
-            <p className="text-green-600">Paga con ETH, USDT o SOL. Los fondos van directo al proyecto.</p>
+            <p className="text-green-600">Pay with ETH, USDT, or SOL — funds go straight to the project treasury.</p>
           </div>
 
           <div className="grid lg:grid-cols-2 gap-10 items-start">
             <BuyPanel wallet={wallet} onOpenWallet={() => setWalletModalOpen(true)} />
 
-            {/* Instructions */}
             <div className="space-y-4">
+              {/* How to buy */}
               <div className="p-5 rounded-2xl bg-green-950/30 border border-green-800/30 card-glow">
-                <h3 className="text-green-300 font-black mb-3">Cómo comprar</h3>
-                <div className="space-y-3">
+                <h3 className="text-green-300 font-black mb-4">How to Buy</h3>
+                <div className="space-y-4">
                   {[
-                    { n: "1", t: "Conecta tu wallet", d: "MetaMask, Phantom, Trust Wallet, WalletConnect o TronLink" },
-                    { n: "2", t: "Elige tu moneda", d: "Paga con ETH, USDT (ERC-20) o SOL según tu wallet" },
-                    { n: "3", t: "Ingresa el monto", d: "Verás cuántos tokens PEPE recibirás antes de confirmar" },
-                    { n: "4", t: "Confirma la transacción", d: "Tu wallet abrirá la ventana de confirmación. Aprueba para completar." },
+                    { n: "1", t: "Connect Your Wallet", d: "MetaMask or Trust Wallet for ETH/USDT — Phantom for SOL" },
+                    { n: "2", t: "Choose Your Currency", d: "Select ETH, USDT (ERC-20), or SOL based on your wallet" },
+                    { n: "3", t: "Enter Amount", d: "See exactly how many LPEPE tokens you'll receive in real time" },
+                    { n: "4", t: "Confirm Transaction", d: "Your wallet will open — approve to complete the purchase" },
                   ].map((s) => (
                     <div key={s.n} className="flex gap-3">
                       <div className="w-7 h-7 rounded-full bg-green-900 border border-green-600 flex items-center justify-center text-green-400 font-black text-sm flex-shrink-0 mt-0.5">
@@ -209,32 +228,37 @@ export default function Home() {
                       </div>
                       <div>
                         <div className="text-white font-bold text-sm">{s.t}</div>
-                        <div className="text-green-700 text-xs">{s.d}</div>
+                        <div className="text-green-700 text-xs mt-0.5">{s.d}</div>
                       </div>
                     </div>
                   ))}
                 </div>
               </div>
 
+              {/* Which wallet for which coin */}
               <div className="p-5 rounded-2xl bg-green-950/30 border border-green-800/30">
-                <h3 className="text-green-300 font-black mb-3">Wallets Compatibles</h3>
-                <div className="grid grid-cols-2 gap-2">
+                <h3 className="text-green-300 font-black mb-3">Wallet Compatibility</h3>
+                <div className="space-y-2">
                   {[
-                    { name: "MetaMask", networks: "ETH, ERC-20", color: "#E8831D" },
-                    { name: "Phantom", networks: "Solana (SOL)", color: "#AB9FF2" },
-                    { name: "Trust Wallet", networks: "ETH, ERC-20", color: "#3375BB" },
-                    { name: "WalletConnect", networks: "Multi-chain", color: "#3B99FC" },
-                    { name: "TronLink", networks: "TRON", color: "#FF060A" },
+                    { logo: metamaskLogo, name: "MetaMask", supports: ["ETH", "USDT"], colors: ["#627EEA", "#26A17B"] },
+                    { logo: phantomLogo, name: "Phantom", supports: ["SOL"], colors: ["#9945FF"] },
+                    { logo: trustLogo, name: "Trust Wallet", supports: ["ETH", "USDT"], colors: ["#627EEA", "#26A17B"] },
+                    { logo: walletconnectLogo, name: "WalletConnect", supports: ["ETH", "USDT"], colors: ["#627EEA", "#26A17B"] },
+                    { logo: tronlinkLogo, name: "TronLink", supports: ["TRX"], colors: ["#FF060A"] },
                   ].map((w) => (
-                    <div
-                      key={w.name}
-                      className="p-3 rounded-xl flex items-center gap-2 border"
-                      style={{ borderColor: w.color + "33", backgroundColor: w.color + "11" }}
-                    >
-                      <div className="w-2 h-2 rounded-full" style={{ backgroundColor: w.color }} />
-                      <div>
-                        <div className="text-white text-xs font-bold">{w.name}</div>
-                        <div className="text-green-700 text-[10px]">{w.networks}</div>
+                    <div key={w.name} className="flex items-center gap-3 p-2.5 rounded-xl bg-green-950/40 border border-green-900/40">
+                      <img src={w.logo} alt={w.name} className="w-7 h-7 object-contain flex-shrink-0" />
+                      <span className="text-green-300 text-sm font-bold flex-1">{w.name}</span>
+                      <div className="flex gap-1">
+                        {w.supports.map((s, i) => (
+                          <span
+                            key={s}
+                            className="text-[10px] font-black px-2 py-0.5 rounded-full"
+                            style={{ backgroundColor: w.colors[i] + "20", color: w.colors[i], border: `1px solid ${w.colors[i]}40` }}
+                          >
+                            {s}
+                          </span>
+                        ))}
                       </div>
                     </div>
                   ))}
@@ -243,10 +267,10 @@ export default function Home() {
 
               {/* Treasury addresses */}
               <div className="p-5 rounded-2xl bg-green-950/30 border border-green-800/30">
-                <h3 className="text-green-300 font-black mb-3">Direcciones del Proyecto</h3>
+                <h3 className="text-green-300 font-black mb-3">Project Treasury Addresses</h3>
                 <div className="space-y-2">
                   <AddressItem network="ETH / USDT (ERC-20)" address="0x02747171e88EB36BbAa29Cc2908Aa8df701a077F" color="#627EEA" />
-                  <AddressItem network="SOL" address="Cnn6UtaSpk4ogKX7CzNYyZPsPMAeLJ9AMq5YRyrU8d9n" color="#9945FF" />
+                  <AddressItem network="SOL (Solana)" address="Cnn6UtaSpk4ogKX7CzNYyZPsPMAeLJ9AMq5YRyrU8d9n" color="#9945FF" />
                 </div>
               </div>
             </div>
@@ -257,18 +281,18 @@ export default function Home() {
       {/* About */}
       <section id="about" className="py-16 px-4 border-t border-green-900/30">
         <div className="max-w-7xl mx-auto text-center">
-          <h2 className="text-4xl font-black text-white mb-4">¿Por qué <span className="text-green-400">Little Pepe</span>?</h2>
+          <h2 className="text-4xl font-black text-white mb-4">Why <span className="text-green-400">Little Pepe</span>?</h2>
           <p className="text-green-600 max-w-2xl mx-auto mb-12">
-            Más que un meme — una comunidad global de creyentes en el poder del humor y la descentralización.
+            More than a meme — a global community that believes in the power of humor and decentralization.
           </p>
           <div className="grid sm:grid-cols-3 gap-6">
             {[
-              { icon: "🔒", title: "Smart Contract Auditado", desc: "Código verificado y auditado por terceros independientes. Sin honeypots ni trampas." },
-              { icon: "🔥", title: "Burn Automático", desc: "El 2% de cada transacción se quema automáticamente, reduciendo la oferta con el tiempo." },
-              { icon: "🌐", title: "Multi-Chain", desc: "Disponible en Ethereum y Solana. Próximamente en BNB Chain y Polygon." },
-              { icon: "💧", title: "Liquidez Bloqueada", desc: "La liquidez está bloqueada por 2 años. Tu inversión está protegida del rug pull." },
-              { icon: "🗳️", title: "Gobernanza DAO", desc: "Los holders votan las decisiones importantes del proyecto. Tu voz importa." },
-              { icon: "🎁", title: "Staking Rewards", desc: "Próximamente: gana tokens extra por mantener tu PEPE en staking." },
+              { icon: "🔒", title: "Audited Contract", desc: "Code verified and audited by independent third parties. No honeypots, no traps." },
+              { icon: "🔥", title: "Auto Burn", desc: "2% of every transaction is automatically burned, reducing supply over time." },
+              { icon: "🌐", title: "Multi-Chain", desc: "Available on Ethereum and Solana. Coming soon to BNB Chain and Polygon." },
+              { icon: "💧", title: "Locked Liquidity", desc: "Liquidity is locked for 2 years. Your investment is protected from rug pulls." },
+              { icon: "🗳️", title: "DAO Governance", desc: "Holders vote on important project decisions. Your voice matters." },
+              { icon: "🎁", title: "Staking Rewards", desc: "Coming soon: earn extra tokens by staking your PEPE holdings." },
             ].map((f) => (
               <div key={f.title} className="p-6 rounded-2xl border border-green-800/30 bg-green-950/20 card-glow hover:border-green-600/50 transition-all">
                 <div className="text-4xl mb-3">{f.icon}</div>
@@ -285,7 +309,7 @@ export default function Home() {
         <div className="max-w-7xl mx-auto">
           <div className="text-center mb-12">
             <h2 className="text-4xl font-black text-white mb-4">Tokenomics</h2>
-            <p className="text-green-600">Supply total: <span className="text-green-400 font-black">420,000,000,000 PEPE</span></p>
+            <p className="text-green-600">Total Supply: <span className="text-green-400 font-black">420,000,000,000 LPEPE</span></p>
           </div>
           <div className="grid md:grid-cols-2 gap-8 items-center">
             <div className="space-y-3">
@@ -296,10 +320,7 @@ export default function Home() {
                     <span className="font-black" style={{ color: t.color }}>{t.pct}%</span>
                   </div>
                   <div className="h-4 bg-green-950 rounded-full overflow-hidden">
-                    <div
-                      className="h-full rounded-full transition-all"
-                      style={{ width: `${t.pct}%`, backgroundColor: t.color }}
-                    />
+                    <div className="h-full rounded-full" style={{ width: `${t.pct}%`, backgroundColor: t.color }} />
                   </div>
                 </div>
               ))}
@@ -316,21 +337,23 @@ export default function Home() {
         <div className="max-w-7xl mx-auto">
           <div className="text-center mb-12">
             <h2 className="text-4xl font-black text-white mb-4">Roadmap</h2>
-            <p className="text-green-600">El camino hacia la luna está trazado</p>
+            <p className="text-green-600">The path to the moon is mapped</p>
           </div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
             {ROADMAP.map((r) => (
               <div
                 key={r.q}
                 className={`p-5 rounded-2xl border transition-all ${
-                  r.done
-                    ? "border-green-500/50 bg-green-900/20"
-                    : "border-green-800/30 bg-green-950/20"
+                  r.done ? "border-green-500/50 bg-green-900/20" : "border-green-800/30 bg-green-950/20"
                 }`}
               >
                 <div className="flex items-center gap-2 mb-2">
                   <span className={`text-xs font-black ${r.done ? "text-green-400" : "text-green-700"}`}>{r.q}</span>
-                  {r.done && <span className="text-xs px-2 py-0.5 rounded-full bg-green-500/20 text-green-400 border border-green-500/30">✓ Completado</span>}
+                  {r.done && (
+                    <span className="text-xs px-2 py-0.5 rounded-full bg-green-500/20 text-green-400 border border-green-500/30">
+                      ✓ Done
+                    </span>
+                  )}
                 </div>
                 <h3 className="text-white font-black mb-3">{r.title}</h3>
                 <ul className="space-y-1.5">
@@ -357,17 +380,16 @@ export default function Home() {
           </span>
         </div>
         <div className="flex justify-center gap-5 text-green-700 text-sm mb-4">
-          <a href="#" className="hover:text-green-400 transition-colors">Twitter</a>
+          <a href="#" className="hover:text-green-400 transition-colors">Twitter / X</a>
           <a href="#" className="hover:text-green-400 transition-colors">Telegram</a>
           <a href="#" className="hover:text-green-400 transition-colors">Discord</a>
           <a href="#" className="hover:text-green-400 transition-colors">Whitepaper</a>
         </div>
         <p className="text-green-900 text-xs max-w-lg mx-auto">
-          Las criptomonedas son activos de alto riesgo. Invierte solo lo que puedas permitirte perder. DYOR.
+          Cryptocurrencies are high-risk assets. Only invest what you can afford to lose. DYOR — Do Your Own Research.
         </p>
       </footer>
 
-      {/* Wallet Modal */}
       {walletModalOpen && (
         <WalletModal
           onClose={() => setWalletModalOpen(false)}
@@ -404,8 +426,8 @@ function AddressItem({ network, address, color }: { network: string; address: st
       <div className="text-xs font-bold mb-1" style={{ color }}>{network}</div>
       <div className="flex items-center gap-2">
         <span className="text-green-700 text-xs font-mono truncate flex-1">{address}</span>
-        <button onClick={copy} className="text-xs text-green-600 hover:text-green-400 flex-shrink-0 transition-colors">
-          {copied ? "✓ Copiado" : "Copiar"}
+        <button onClick={copy} className="text-xs text-green-600 hover:text-green-400 flex-shrink-0 transition-colors font-bold">
+          {copied ? "✓ Copied" : "Copy"}
         </button>
       </div>
     </div>
@@ -487,32 +509,20 @@ function PepeCharacter() {
 function DonutChart({ data }: { data: typeof TOKENOMICS }) {
   const total = data.reduce((a, b) => a + b.pct, 0);
   let cumulative = 0;
-  const cx = 100;
-  const cy = 100;
-  const r = 80;
-  const inner = 50;
+  const cx = 100, cy = 100, r = 80, inner = 50;
 
   const slices = data.map((item) => {
     const start = (cumulative / total) * 2 * Math.PI - Math.PI / 2;
     cumulative += item.pct;
     const end = (cumulative / total) * 2 * Math.PI - Math.PI / 2;
-
-    const x1 = cx + r * Math.cos(start);
-    const y1 = cy + r * Math.sin(start);
-    const x2 = cx + r * Math.cos(end);
-    const y2 = cy + r * Math.sin(end);
-    const ix1 = cx + inner * Math.cos(start);
-    const iy1 = cy + inner * Math.sin(start);
-    const ix2 = cx + inner * Math.cos(end);
-    const iy2 = cy + inner * Math.sin(end);
-
+    const x1 = cx + r * Math.cos(start), y1 = cy + r * Math.sin(start);
+    const x2 = cx + r * Math.cos(end), y2 = cy + r * Math.sin(end);
+    const ix1 = cx + inner * Math.cos(start), iy1 = cy + inner * Math.sin(start);
+    const ix2 = cx + inner * Math.cos(end), iy2 = cy + inner * Math.sin(end);
     const large = item.pct / total > 0.5 ? 1 : 0;
-
     return {
       d: `M ${ix1} ${iy1} L ${x1} ${y1} A ${r} ${r} 0 ${large} 1 ${x2} ${y2} L ${ix2} ${iy2} A ${inner} ${inner} 0 ${large} 0 ${ix1} ${iy1} Z`,
       color: item.color,
-      label: item.label,
-      pct: item.pct,
     };
   });
 

@@ -28,6 +28,17 @@ if (!basePath) {
 
 export default defineConfig({
   base: basePath,
+  define: {
+    "global": "globalThis",
+  },
+  optimizeDeps: {
+    include: ["buffer", "@solana/web3.js", "ethers"],
+    esbuildOptions: {
+      define: {
+        global: "globalThis",
+      },
+    },
+  },
   plugins: [
     react(),
     tailwindcss(),
