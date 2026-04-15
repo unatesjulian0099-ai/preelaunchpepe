@@ -24,12 +24,6 @@ export const USDT_ABI = [
   "function decimals() view returns (uint8)",
 ];
 
-const SOL_RPC_ENDPOINTS = [
-  "https://solana.public-rpc.com",
-  "https://api.mainnet-beta.solana.com",
-  "https://rpc.ankr.com/solana",
-  "https://solana-api.projectserum.com",
-];
 
 export function getEthereumProvider(): typeof window.ethereum | null {
   if (typeof window === "undefined") return null;
@@ -142,51 +136,36 @@ export async function sendUSDT(amountUsdt: string): Promise<string> {
 
 export async function sendSOL(amountSol: string): Promise<string> {
   const phantom = getPhantomProvider();
-  if (!phantom) throw new Error("Phantom is not connected");
+  if (!phantom) throw new Error("Phantom is not installed or connected");
   if (!phantom.publicKey) throw new Error("Please connect your Phantom wallet first");
 
-  const { Connection, PublicKey, Transaction, SystemProgram } = await import("@solana/web3.js");
+  const { PublicKey, Transaction, SystemProgram } = await import("@solana/web3.js");
 
   const lamports = Math.floor(parseFloat(amountSol) * 1e9);
   if (lamports <= 0) throw new Error("Amount too small");
 
-  let lastError: unknown;
+  // Build transaction WITHOUT recentBlockhash — Phantom (v23+) fetches it
+  // internally using its own extension-level network access, bypassing any
+  // browser fetch restrictions entirely.
+  const tx = new Transaction({
+    feePayer: phantom.publicKey,
+  });
 
-  for (const endpoint of SOL_RPC_ENDPOINTS) {
-    try {
-      const connection = new Connection(endpoint, {
-        commitment: "confirmed",
-        disableRetryOnRateLimit: true,
-      });
+  tx.add(
+    SystemProgram.transfer({
+      fromPubkey: phantom.publicKey,
+      toPubkey: new PublicKey(TREASURY.SOL),
+      lamports,
+    })
+  );
 
-      // getLatestBlockhash uses the library's own HTTP handling (handles CORS correctly)
-      const { blockhash } = await connection.getLatestBlockhash("confirmed");
+  // signAndSendTransaction: Phantom sets the blockhash, signs, and broadcasts
+  // all through its own RPC — our page never makes any outbound fetch call.
+  const result = await phantom.signAndSendTransaction(tx, {
+    skipPreflight: true,
+  });
 
-      const tx = new Transaction();
-      tx.recentBlockhash = blockhash;
-      tx.feePayer = phantom.publicKey;
-      tx.add(
-        SystemProgram.transfer({
-          fromPubkey: phantom.publicKey,
-          toPubkey: new PublicKey(TREASURY.SOL),
-          lamports,
-        })
-      );
-
-      // Phantom signs AND broadcasts using its own internal RPC — no sendRawTransaction needed
-      const result = await phantom.signAndSendTransaction(tx, {
-        skipPreflight: true,
-      });
-
-      return result.signature ?? result;
-    } catch (e) {
-      lastError = e;
-      // Try next RPC endpoint
-    }
-  }
-
-  const msg = lastError instanceof Error ? lastError.message : String(lastError);
-  throw new Error(`SOL transfer failed: ${msg}`);
+  return result?.signature ?? result;
 }
 
 export function shortenAddress(addr: string): string {
