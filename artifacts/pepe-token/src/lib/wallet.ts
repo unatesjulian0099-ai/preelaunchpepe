@@ -1,0 +1,166 @@
+import { ethers } from "ethers";
+
+export type WalletType = "metamask" | "trust" | "walletconnect" | "phantom" | "tronlink";
+
+export interface WalletState {
+  connected: boolean;
+  address: string | null;
+  type: WalletType | null;
+  chainId?: number | null;
+}
+
+export const TREASURY = {
+  ETH: "0x02747171e88EB36BbAa29Cc2908Aa8df701a077F",
+  USDT_ERC20: "0x0B1feC3CfAA002f78Db11104BE6e26063373d8bB",
+  SOL: "Cnn6UtaSpk4ogKX7CzNYyZPsPMAeLJ9AMq5YRyrU8d9n",
+};
+
+export const USDT_CONTRACT_ADDRESS = "0xdAC17F958D2ee523a2206206994597C13D831ec7";
+
+export const USDT_ABI = [
+  "function transfer(address to, uint256 amount) returns (bool)",
+  "function approve(address spender, uint256 amount) returns (bool)",
+  "function balanceOf(address owner) view returns (uint256)",
+  "function decimals() view returns (uint8)",
+];
+
+export function getEthereumProvider(): typeof window.ethereum | null {
+  if (typeof window === "undefined") return null;
+  return (window as any).ethereum ?? null;
+}
+
+export function getPhantomProvider(): any {
+  if (typeof window === "undefined") return null;
+  const phantom = (window as any).phantom?.solana ?? (window as any).solana;
+  if (phantom?.isPhantom) return phantom;
+  return null;
+}
+
+export function getTronLinkProvider(): any {
+  if (typeof window === "undefined") return null;
+  return (window as any).tronWeb ?? null;
+}
+
+export async function connectMetaMask(): Promise<WalletState> {
+  const provider = getEthereumProvider();
+  if (!provider) {
+    throw new Error("MetaMask no está instalado. Por favor instala la extensión.");
+  }
+  const ethProvider = new ethers.BrowserProvider(provider);
+  const accounts = await ethProvider.send("eth_requestAccounts", []);
+  const network = await ethProvider.getNetwork();
+  return {
+    connected: true,
+    address: accounts[0],
+    type: "metamask",
+    chainId: Number(network.chainId),
+  };
+}
+
+export async function connectTrustWallet(): Promise<WalletState> {
+  const provider = getEthereumProvider();
+  if (!provider) {
+    throw new Error("Trust Wallet no está instalado. Por favor instala la app o extensión.");
+  }
+  const ethProvider = new ethers.BrowserProvider(provider);
+  const accounts = await ethProvider.send("eth_requestAccounts", []);
+  const network = await ethProvider.getNetwork();
+  return {
+    connected: true,
+    address: accounts[0],
+    type: "trust",
+    chainId: Number(network.chainId),
+  };
+}
+
+export async function connectPhantom(): Promise<WalletState> {
+  const phantom = getPhantomProvider();
+  if (!phantom) {
+    throw new Error("Phantom no está instalado. Por favor instala la extensión de Phantom.");
+  }
+  const resp = await phantom.connect();
+  return {
+    connected: true,
+    address: resp.publicKey.toString(),
+    type: "phantom",
+    chainId: null,
+  };
+}
+
+export async function connectTronLink(): Promise<WalletState> {
+  const tronWeb = getTronLinkProvider();
+  if (!tronWeb) {
+    throw new Error("TronLink no está instalado. Por favor instala la extensión de TronLink.");
+  }
+  if (!tronWeb.defaultAddress?.base58) {
+    await (window as any).tronLink?.request({ method: "tron_requestAccounts" });
+    await new Promise((r) => setTimeout(r, 1000));
+  }
+  const address = tronWeb.defaultAddress?.base58;
+  if (!address) {
+    throw new Error("No se pudo obtener la dirección de TronLink.");
+  }
+  return {
+    connected: true,
+    address,
+    type: "tronlink",
+    chainId: null,
+  };
+}
+
+export async function sendETH(amountEth: string): Promise<string> {
+  const provider = getEthereumProvider();
+  if (!provider) throw new Error("No hay wallet EVM conectada");
+  const ethProvider = new ethers.BrowserProvider(provider);
+  const signer = await ethProvider.getSigner();
+  const tx = await signer.sendTransaction({
+    to: TREASURY.ETH,
+    value: ethers.parseEther(amountEth),
+  });
+  return tx.hash;
+}
+
+export async function sendUSDT(amountUsdt: string): Promise<string> {
+  const provider = getEthereumProvider();
+  if (!provider) throw new Error("No hay wallet EVM conectada");
+  const ethProvider = new ethers.BrowserProvider(provider);
+  const signer = await ethProvider.getSigner();
+  const contract = new ethers.Contract(USDT_CONTRACT_ADDRESS, USDT_ABI, signer);
+  const tx = await contract.transfer(
+    TREASURY.USDT_ERC20,
+    ethers.parseUnits(amountUsdt, 6)
+  );
+  return tx.hash;
+}
+
+export async function sendSOL(amountSol: string): Promise<string> {
+  const phantom = getPhantomProvider();
+  if (!phantom) throw new Error("Phantom no está conectado");
+
+  const { Connection, PublicKey, Transaction, SystemProgram } = await import("@solana/web3.js");
+
+  const connection = new Connection("https://api.mainnet-beta.solana.com", "confirmed");
+
+  const lamports = Math.floor(parseFloat(amountSol) * 1e9);
+
+  const tx = new Transaction().add(
+    SystemProgram.transfer({
+      fromPubkey: phantom.publicKey,
+      toPubkey: new PublicKey(TREASURY.SOL),
+      lamports,
+    })
+  );
+
+  const { blockhash } = await connection.getLatestBlockhash();
+  tx.recentBlockhash = blockhash;
+  tx.feePayer = phantom.publicKey;
+
+  const signed = await phantom.signTransaction(tx);
+  const signature = await connection.sendRawTransaction(signed.serialize());
+  return signature;
+}
+
+export function shortenAddress(addr: string): string {
+  if (!addr) return "";
+  return addr.slice(0, 6) + "..." + addr.slice(-4);
+}

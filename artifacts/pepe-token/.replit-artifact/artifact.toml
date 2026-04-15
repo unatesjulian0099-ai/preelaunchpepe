@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "Pepe Token"
+version = "1.0.0"
+id = "artifacts/pepe-token"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 25232
+
+[services.development]
+run = "pnpm --filter @workspace/pepe-token run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/pepe-token", "run", "build" ]
+publicDir = "artifacts/pepe-token/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "25232"
+BASE_PATH = "/"
