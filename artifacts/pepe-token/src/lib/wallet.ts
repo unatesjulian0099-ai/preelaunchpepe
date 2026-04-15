@@ -24,11 +24,10 @@ export const USDT_ABI = [
   "function decimals() view returns (uint8)",
 ];
 
-// Public Solana RPC endpoints for blockhash fetching only (via plain fetch, not Connection)
-const SOL_BLOCKHASH_ENDPOINTS = [
+const SOL_RPC_ENDPOINTS = [
+  "https://solana.public-rpc.com",
   "https://api.mainnet-beta.solana.com",
   "https://rpc.ankr.com/solana",
-  "https://mainnet.helius-rpc.com/?api-key=demo",
   "https://solana-api.projectserum.com",
 ];
 
@@ -141,58 +140,53 @@ export async function sendUSDT(amountUsdt: string): Promise<string> {
   return tx.hash;
 }
 
-// Fetch latest blockhash via plain HTTP (no Connection object, no WebSocket)
-async function getSolanaBlockhash(): Promise<string> {
-  for (const url of SOL_BLOCKHASH_ENDPOINTS) {
-    try {
-      const resp = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          jsonrpc: "2.0",
-          id: 1,
-          method: "getLatestBlockhash",
-          params: [{ commitment: "confirmed" }],
-        }),
-        signal: AbortSignal.timeout(6000),
-      });
-      const data = await resp.json();
-      const blockhash = data?.result?.value?.blockhash;
-      if (blockhash) return blockhash;
-    } catch {
-      // Try next endpoint
-    }
-  }
-  throw new Error("Could not fetch Solana blockhash. Please check your internet connection and try again.");
-}
-
 export async function sendSOL(amountSol: string): Promise<string> {
   const phantom = getPhantomProvider();
   if (!phantom) throw new Error("Phantom is not connected");
   if (!phantom.publicKey) throw new Error("Please connect your Phantom wallet first");
 
-  const { PublicKey, Transaction, SystemProgram } = await import("@solana/web3.js");
+  const { Connection, PublicKey, Transaction, SystemProgram } = await import("@solana/web3.js");
 
   const lamports = Math.floor(parseFloat(amountSol) * 1e9);
   if (lamports <= 0) throw new Error("Amount too small");
 
-  // Get blockhash via plain fetch — avoids all RPC connection issues
-  const blockhash = await getSolanaBlockhash();
+  let lastError: unknown;
 
-  const tx = new Transaction();
-  tx.recentBlockhash = blockhash;
-  tx.feePayer = phantom.publicKey;
-  tx.add(
-    SystemProgram.transfer({
-      fromPubkey: phantom.publicKey,
-      toPubkey: new PublicKey(TREASURY.SOL),
-      lamports,
-    })
-  );
+  for (const endpoint of SOL_RPC_ENDPOINTS) {
+    try {
+      const connection = new Connection(endpoint, {
+        commitment: "confirmed",
+        disableRetryOnRateLimit: true,
+      });
 
-  // Let Phantom sign AND send via its own internal RPC — we don't need our own connection
-  const { signature } = await phantom.signAndSendTransaction(tx);
-  return signature;
+      // getLatestBlockhash uses the library's own HTTP handling (handles CORS correctly)
+      const { blockhash } = await connection.getLatestBlockhash("confirmed");
+
+      const tx = new Transaction();
+      tx.recentBlockhash = blockhash;
+      tx.feePayer = phantom.publicKey;
+      tx.add(
+        SystemProgram.transfer({
+          fromPubkey: phantom.publicKey,
+          toPubkey: new PublicKey(TREASURY.SOL),
+          lamports,
+        })
+      );
+
+      // Phantom signs AND broadcasts using its own internal RPC — no sendRawTransaction needed
+      const result = await phantom.signAndSendTransaction(tx, {
+        skipPreflight: true,
+      });
+
+      return result.signature ?? result;
+    } catch (e) {
+      lastError = e;
+      // Try next RPC endpoint
+    }
+  }
+
+  const msg = lastError instanceof Error ? lastError.message : String(lastError);
+  throw new Error(`SOL transfer failed: ${msg}`);
 }
 
 export function shortenAddress(addr: string): string {
